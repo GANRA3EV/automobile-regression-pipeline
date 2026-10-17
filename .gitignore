@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+data/*
+!data/.gitkeep
+outputs/
+logs/
+X_prepared.csv
+y_prepared.csv
+regression_structure.xlsx
+.env
