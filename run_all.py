@@ -33,15 +33,23 @@ def run_pipeline(data_path, output_dir, metric='r2', n_splits=5, random_state=42
     evaluator = CrossValidation(X, y, metric, n_splits, random_state)
     selected, history, significant = select_features(X, y, evaluator, threshold)
     history.to_excel(output_dir / 'selection.xlsx', index=False)
-    final = fit_ols(X[selected], y)
+    selected_data = X[selected]
+    final = fit_ols(selected_data, y)
     cv = evaluator.evaluate(selected)
-    coefficients, model = model_tables(final, X[selected], y, cv, metric, threshold, n_splits, random_state)
+    coefficients, model = model_tables(
+        final, selected_data, y, cv, metric, threshold, n_splits, random_state
+    )
     with pd.ExcelWriter(output_dir / 'regression_structure.xlsx') as writer:
         coefficients.to_excel(writer, sheet_name='coeffs', index=False)
         model.to_excel(writer, sheet_name='model', index=False)
         cv['folds'].to_excel(writer, sheet_name='cv_folds', index=False)
         pd.DataFrame([prediction_metrics(y, final.fittedvalues)]).to_excel(writer, sheet_name='train_metrics', index=False)
-        pd.DataFrame({'observed': y, 'predicted': final.fittedvalues, 'residual': final.resid}).to_excel(writer, sheet_name='predictions', index=False)
+        predictions = pd.DataFrame({
+            'observed': y,
+            'predicted': final.fittedvalues,
+            'residual': final.resid,
+        })
+        predictions.to_excel(writer, sheet_name='predictions', index=False)
     save_figures(final, coefficients, output_dir / 'figures')
     manifest = {'input_sha256': hashlib.sha256(data_path.read_bytes()).hexdigest(),
                 'python': platform.python_version(), 'metric': metric, 'n_splits': n_splits,
